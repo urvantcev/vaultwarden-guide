@@ -1,0 +1,40 @@
+# Vaultwarden и Caddy. Каталог на сервере: /opt/vault
+services:
+  vaultwarden:
+    # Версия зафиксирована и меняется руками: с тегом latest хранилище обновится
+    # без вашего ведома. Выпуски: https://github.com/dani-garcia/vaultwarden/releases
+    image: vaultwarden/server:1.37.5
+    container_name: vaultwarden
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Свои шаблоны писем (приглашение на русском) перекрывают встроенные.
+      TEMPLATES_FOLDER: /templates
+    volumes:
+      - ./data:/data
+      - ./templates:/templates:ro
+      - ./gai.conf:/etc/gai.conf:ro
+    # Панель администратора через Caddy не публикуется. Порт открыт только на
+    # 127.0.0.1 сервера, вход — через туннель: ssh -L 8080:127.0.0.1:8080 root@СЕРВЕР
+    ports:
+      - "127.0.0.1:8080:80"
+    networks: [internal]
+
+  caddy:
+    image: caddy:2.10.2
+    container_name: caddy
+    restart: unless-stopped
+    environment:
+      VAULT_HOST: ${VAULT_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy-data:/data
+      - ./caddy-config:/config
+    depends_on: [vaultwarden]
+    networks: [internal]
+
+networks:
+  internal: {}

@@ -1,0 +1,18 @@
+{$VAULT_HOST} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	# Панель администратора снаружи не существует: только туннель ssh (см. compose.yaml).
+	@admin path /admin /admin/*
+	respond @admin 404
+
+	reverse_proxy vaultwarden:80 {
+		header_up X-Real-IP {remote_host}
+	}
+}

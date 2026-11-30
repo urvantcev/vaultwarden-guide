@@ -1,0 +1,4 @@
+.env
+.env.*
+data/
+vault-backup-key.txt
